@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2024", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ES2024"],
+    "types": ["@cloudflare/workers-types", "node", "@cloudflare/vitest-plugin/types"],
+    "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "skipLibCheck": true,
+    "allowImportingTsExtensions": true, "erasableSyntaxOnly": true
+  },
+  "include": ["src", "demo", "test", "scripts", "vitest.config.ts"]
+}

@@ -1,0 +1,8 @@
+# Private keys for running locally. Only the one AI_PROVIDER in wrangler.jsonc points to is needed.
+OPENROUTER_API_KEY=
+ANTHROPIC_API_KEY=
+# From the Twilio Console. Only needed for real calls and texts.
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+# For the owner's leads page. At least 12 characters.
+LEADS_PASSWORD=

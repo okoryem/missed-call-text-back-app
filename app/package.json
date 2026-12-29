@@ -1,0 +1,25 @@
+{
+  "name": "missed-call-text-back",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "sim": "wrangler dev -c wrangler.demo.jsonc --persist-to .wrangler/demo --port 8787",
+    "deploy-demo": "wrangler deploy -c wrangler.demo.jsonc",
+    "try-ai": "node scripts/try-ai.ts",
+    "check-ai": "node scripts/check-ai.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261225.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.177.0"
+  }
+}

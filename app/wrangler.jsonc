@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "missed-call-text-back",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    // database_id is a placeholder. Replace it with your own D1 database id.
+    { "binding": "DB", "database_name": "missed-call-leads", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "durable_objects": { "bindings": [{ "name": "SCHEDULER", "class_name": "Scheduler" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Scheduler"] }],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // Demo values. The API keys are secrets and never go in this file.
+  "vars": {
+    // THE AI SWITCH: "openrouter" or "claude". Same model either way.
+    "AI_PROVIDER": "openrouter",
+    "BUSINESS_NAME": "Demo Plumbing",
+    "OWNER_PHONE": "+15555550100",
+    "BUSINESS_TIMEZONE": "America/New_York",
+    "TRADE": "plumber",
+    // Set these two when Twilio is connected.
+    "TWILIO_NUMBER": "+15555550199",
+    "PUBLIC_URL": "https://example.com"
+  }
+}

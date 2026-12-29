@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missed-Call Text-Back demo</title>
+<meta name="description" content="Play a customer whose call went unanswered, and watch an AI assistant collect the job details for a plumber.">
+<style>
+  :root { color-scheme: light dark;
+    --bg: light-dark(#eef1f0, #14191a); --card: light-dark(#fff, #1d2425); --ink: light-dark(#18211f, #e8edeb); --dim: light-dark(#5b6865, #9aa8a4);
+    --line: light-dark(#d5dcda, #323c3d); --in: light-dark(#e6ebe9, #2c3637); --accent: light-dark(#0b6b57, #4cc3a5); --on-accent: light-dark(#fff, #0c1a16);
+    --alarm: light-dark(#b3261e, #ff8a80); --alarm-bg: light-dark(#fdeceb, #3a2221); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; height: 100dvh; display: flex; flex-direction: column; }
+  button, input { font: inherit; color: inherit; }
+  button { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+  h1 { font-size: 16px; margin: 0; } h2 { font-size: 14px; margin: 0; }
+  #clock { font-variant-numeric: tabular-nums; color: var(--dim); margin-right: auto; padding-left: 8px; }
+  #notice { padding: 8px 16px; background: var(--alarm-bg); color: var(--alarm); }
+  #about { margin: 0; padding: 10px 16px 0; color: var(--dim); max-width: 110ch; }
+  #samples { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; } #samples button { font-size: 13px; padding: 5px 10px; }
+  a { color: var(--accent); font-size: 14px; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1.3fr) minmax(230px, .9fr) minmax(260px, 1fr); gap: 14px; padding: 14px 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .head { padding: 11px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .head span { color: var(--dim); font-size: 13px; }
+  .scroll { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .bubble { max-width: 82%; padding: 8px 12px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--in); align-self: flex-start; }
+  .bubble.me { align-self: flex-end; background: var(--accent); color: var(--on-accent); }
+  .bubble.wide { max-width: 100%; border-radius: 10px; } .bubble.alarm { background: var(--alarm-bg); color: var(--alarm); }
+  .event { align-self: center; color: var(--dim); font-size: 13px; text-align: center; }
+  .empty { color: var(--dim); margin: auto; text-align: center; max-width: 30ch; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  #text { flex: 1 1 100%; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  form .primary { margin-left: auto; } label { display: flex; gap: 6px; align-items: center; color: var(--dim); font-size: 14px; }
+  dl { margin: 0; display: grid; gap: 10px; } dt { color: var(--dim); font-size: 13px; } dd { margin: 0; overflow-wrap: anywhere; } dd.none { color: var(--dim); }
+  .jobs { margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: 14px; color: var(--dim); }
+  @media (max-width: 860px) { body { height: auto; } main { grid-template-columns: 1fr; } section { max-height: 75dvh; } #chat { min-height: 260px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Missed-Call Text-Back demo</h1><span id="clock"></span>
+  <button data-post="/skip" data-minutes="15">Skip 15 min</button>
+  <button data-post="/skip" data-minutes="1440">Skip a day</button>
+  <button data-post="/night">Jump to 2am</button>
+  <button id="ai"></button>
+  <button id="new">New customer</button>
+  <button id="reset">Clear everything</button>
+</header>
+<p id="about">A plumber misses a call, and an AI assistant texts the caller back to collect the job details. Miss a call, then reply as the customer. Calls and texts here are pretend, but the AI is real, so don't type real personal details. Your chat is private to you and deleted within a day.</p>
+<div id="notice" role="alert" hidden></div>
+<main>
+  <section aria-label="Customer's phone">
+    <div class="head"><div><h2>Customer's phone</h2><span id="phone"></span></div><button class="primary" data-post="/call">Miss a call</button></div>
+    <div class="scroll" id="chat" aria-live="polite"></div>
+    <form>
+      <div id="samples"><button type="button">My kitchen sink is clogged</button><button type="button">A pipe burst and water is everywhere!!</button><button type="button">I smell gas</button></div>
+      <input id="text" autocomplete="off" maxlength="500" aria-label="Text as the customer" placeholder="Text as the customer">
+      <label><input type="checkbox" id="photo"> Add a photo</label>
+      <label><input type="checkbox" id="twice"> Deliver twice</label>
+      <button class="primary">Send</button>
+    </form>
+  </section>
+  <section aria-label="Saved lead"><div class="head"><h2>Saved lead</h2><span id="state"></span></div><div class="scroll"><div id="lead"></div></div></section>
+  <section aria-label="Owner's phone"><div class="head"><h2>Owner's phone</h2><span><a href="/leads" target="_blank">Open leads page</a><br>Password: simulator-only</span></div><div class="scroll" id="owner" aria-live="polite"></div></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let phone = localStorage.phone || "+15555550123", s, shown = {}, problem = "", seq = 0;
+const STATES = { open: "Collecting details", complete: "Complete", closed: "Closed: not a job", muted: "Muted: abusive", danger: "Danger: questions stopped", opted_out: "Opted out" };
+const LABELS = { problem: "Problem", name: "Name", address: "Address", urgency: "Urgency", callback_time: "Best time to call back" };
+const CALLS = { texted: "Missed call", ignored: "Missed call. No new text: conversation already open", opted_out: "Missed call. No text: opted out", pending: "Missed call" };
+const JOBS = { reply: "Reply to the customer", quiet: "Send a partial lead if they stay quiet", summary: "Text the owner" };
+const time = (t, o = { hour: "numeric", minute: "2-digit" }) => new Date(t).toLocaleString("en-US", { timeZone: s.timeZone, ...o });
+
+async function post(path, body = {}) {
+  const mine = ++seq;
+  try {
+    const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone, ...body }) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+    if (path !== "/state") problem = "";
+    if (mine === seq) { s = data; draw(); }
+    return true;
+  } catch (e) {
+    problem = e instanceof TypeError ? "Can't reach the demo. Check your connection and try again." : e.message;
+    notice(); return false;
+  }
+}
+function notice() {
+  const t = problem || (s?.notice || "");
+  $("notice").hidden = !t; $("notice").textContent = t;
+}
+// Only redraw what changed, so scrolling and screen readers aren't disturbed.
+function fill(id, key, nodes, stick) {
+  const k = JSON.stringify(key); if (shown[id] === k) return; shown[id] = k;
+  $(id).replaceChildren(...nodes); if (stick) $(id).scrollTop = $(id).scrollHeight;
+}
+function draw() {
+  notice();
+  $("clock").textContent = time(s.now, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  $("phone").textContent = phone;
+  $("ai").textContent = s.aiOff ? "Turn AI on" : "Turn AI off";
+  const items = [...s.calls.map((c) => ({ t: c.created_at, n: el("div", "event", `${CALLS[c.outcome]}, ${time(c.created_at)}`) })),
+    ...s.messages.map((m) => { const b = el("div", "bubble" + (m.direction === "in" ? " me" : ""), [m.body, m.media !== "[]" && "[photo]"].filter(Boolean).join("\n")); b.title = time(m.created_at); return { t: m.created_at, n: b }; })]
+    .sort((a, b) => a.t - b.t).map((i) => i.n);
+  const waiting = s.jobs.some((j) => j.kind === "reply") && s.messages.some((m) => m.direction === "in" && !m.processed_at);
+  if (waiting) items.push(el("div", "event", "Replying\u2026"));
+  fill("chat", [phone, s.calls, s.messages.length, waiting], items.length ? items : [el("p", "empty", "Press \u201cMiss a call\u201d to start, then text back as the customer.")], true);
+  $("state").textContent = s.optedOut ? STATES.opted_out : s.conversation ? STATES[s.conversation.state] : "";
+  const nodes = [];
+  if (s.lead) {
+    const dl = el("dl"), asks = JSON.parse(s.lead.asks);
+    for (const f of s.fields) { const d = el("div"); d.append(el("dt", "", LABELS[f] + (asks[f] ? ` (asked ${asks[f]} of 2)` : "")), el("dd", s.lead[f] ? "" : "none", s.lead[f] || "Missing")); dl.append(d); }
+    if (s.lead.owner_note) { const d = el("div"); d.append(el("dt", "", "Note for the owner"), el("dd", "", s.lead.owner_note)); dl.append(d); }
+    nodes.push(dl);
+  } else nodes.push(el("p", "empty", "Details appear here as the customer texts."));
+  const jobs = s.jobs.filter((j) => j.kind !== "reply" || waiting);
+  if (jobs.length) { const ul = el("ul", "jobs"); for (const j of jobs) ul.append(el("li", "", `${JOBS[j.kind]}: ${time(j.due_at, { weekday: "short", hour: "numeric", minute: "2-digit" })}`)); nodes.push(ul); }
+  fill("lead", [phone, s.lead, jobs], nodes);
+  fill("owner", [phone, s.alerts], s.alerts.length ? s.alerts.flatMap((a) => [el("div", "event", time(a.created_at)), el("div", "bubble wide" + (/^(DANGER|EMERGENCY)/.test(a.body) ? " alarm" : ""), a.body)]) : [el("p", "empty", "Nothing yet. The owner hears about finished leads, partial leads and emergencies.")], true);
+}
+for (const b of document.querySelectorAll("[data-post]")) b.onclick = () => post(b.dataset.post, { minutes: Number(b.dataset.minutes) });
+$("ai").onclick = () => post("/ai", { off: !s?.aiOff });
+$("new").onclick = () => { phone = "+1555555" + String(1000 + Math.floor(Math.random() * 9000)); localStorage.phone = phone; post("/state"); $("text").focus(); };
+$("reset").onclick = () => confirm("Clear all your pretend calls, texts and leads?") && post("/reset");
+document.querySelector("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $("text").value.trim(), photo = $("photo").checked, twice = $("twice").checked;
+  if (!text && !photo) return;
+  $("text").value = ""; $("photo").checked = $("twice").checked = false;
+  if (!(await post("/text", { text, photo, twice })) && !$("text").value) $("text").value = text;
+};
+for (const b of document.querySelectorAll("#samples button")) b.onclick = async () => {
+  if (s && !s.calls.length) await post("/call");
+  post("/text", { text: b.textContent });
+};
+// Check often only while something is happening, and not at all in a forgotten tab.
+let active = Date.now();
+for (const e of ["pointerdown", "keydown", "focus"]) addEventListener(e, () => { active = Date.now(); });
+(async function loop() {
+  if (!document.hidden && Date.now() - active < 600_000) await post("/state");
+  setTimeout(loop, s?.busy || s?.jobs.some((j) => j.due_at < s.now + 10_000) ? 1000 : 4000);
+})();
+</script>
+</body>
+</html>

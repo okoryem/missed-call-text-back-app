@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The public demo, which is also the local simulator (npm run sim). It has no Twilio and no shared database.
+  "name": "missed-call-demo",
+  "main": "demo/worker.ts",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "preview_urls": false,
+  "durable_objects": { "bindings": [
+    { "name": "VISITORS", "class_name": "Visitor" },
+    { "name": "LIMITS", "class_name": "Limits" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Visitor", "Limits"] }],
+  "vars": {
+    "AI_PROVIDER": "openrouter",
+    "BUSINESS_NAME": "Demo Plumbing",
+    "OWNER_PHONE": "+15555550100",
+    "BUSINESS_TIMEZONE": "America/New_York",
+    "TRADE": "plumber"
+  }
+}
