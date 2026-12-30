@@ -16,12 +16,12 @@ async function sign(url: string, params: Record<string, string>) {
   const data = url + Object.keys(params).sort().map((k) => k + params[k]).join("");
   return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", key, encode(data)))));
 }
-async function twilio(path: string, params: Record<string, string>, signature?: string) {
+async function twilio(path: string, params: Record<string, string>, signature?: string, settings = env) {
   const url = BASE + path;
   const response = await worker.fetch!(new Request(url, {
     method: "POST", body: new URLSearchParams(params),
     headers: { "x-twilio-signature": signature ?? await sign(url, params) },
-  }) as never, env);
+  }) as never, settings);
   return { status: response.status, body: await response.text() };
 }
 
@@ -116,6 +116,43 @@ describe("calls", () => {
       await twilio("/twilio/voice/done", { CallSid: `CA${i}`, From });
     }
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("calls forwarded from the owner's existing number", () => {
+  const forwarded = (path: string, params: Record<string, string>) =>
+    twilio(path, { CallSid: "CA1", From: CUSTOMER, ...params }, undefined, { ...env, CALL_SETUP: "existing-number" });
+
+  it("texts the caller straight away, says who it's from, and never rings the owner again", async () => {
+    const answer = await forwarded("/twilio/voice", {});
+    expect(answer.body).not.toContain("<Dial");
+    expect(answer.body).toContain("<Say>Sorry, Demo Plumbing missed your call. Goodbye.</Say>");
+    await forwarded("/twilio/voice/status", { CallStatus: "completed" });
+    expect(sent.map((m) => [m.to, m.body])).toEqual([
+      [CUSTOMER, "Hi, this is Demo Plumbing. Sorry we missed your call. What's going on? Reply STOP to opt out."],
+    ]);
+  });
+
+  it("texts a caller who hangs up before the call is answered here, and doesn't repeat it if they call again", async () => {
+    await forwarded("/twilio/voice/status", { CallStatus: "no-answer" });
+    await forwarded("/twilio/voice", { CallSid: "CA2" });
+    expect(to(CUSTOMER)).toHaveLength(1);
+  });
+
+  it("doesn't text the business when the carrier hides who called, or a blocked number", async () => {
+    const line = "+15555550177";
+    const hidden: Record<string, string>[] = [{ From: OWNER }, { From: line, ForwardedFrom: line }, { From: "anonymous" }, { From: "" }];
+    for (const [i, params] of hidden.entries()) {
+      expect((await forwarded("/twilio/voice", { CallSid: `CA${i}`, ...params })).body).toContain("Goodbye");
+    }
+    expect(sent).toHaveLength(0);
+    // The carrier naming the business as the forwarder is normal.
+    await forwarded("/twilio/voice", { CallSid: "CA9", ForwardedFrom: line });
+    expect(to(CUSTOMER)).toHaveLength(1);
+  });
+
+  it("stops on a misspelled setting instead of guessing", async () => {
+    await expect(twilio("/twilio/voice", { CallSid: "CA1", From: CUSTOMER }, undefined, { ...env, CALL_SETUP: "existing" })).rejects.toThrow("CALL_SETUP");
   });
 });
 

@@ -37,7 +37,8 @@ export async function handleMissedCall(d: Deps, call: { callSid: string; from: s
   if (!isNew) return void await finish("ignored", conversation.id); // Another call or text got here first.
   let texted = false;
   try {
-    texted = await sendToCustomer(d, conversation, texts.FIRST_TEXT, "first");
+    const body = d.config.existingNumber ? texts.firstTextFrom(d.config.businessName) : texts.FIRST_TEXT;
+    texted = await sendToCustomer(d, conversation, body, "first");
   } catch (error) {
     // Don't lose the call: if it can't be texted now, the owner should know.
     console.error("First text failed", error);

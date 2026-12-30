@@ -31,13 +31,14 @@ Built with TypeScript, Cloudflare Workers, D1, Durable Objects, Claude Haiku 5.5
 - **No made-up promises.** The AI is told never to give a price or arrival time, and code replaces a reply that does. This catches common wording, not every possible phrasing.
 - **Voicemail doesn't count as answering.** A forwarded call can be picked up by the owner's voicemail, so only pressing 1 counts.
 - **Nothing is lost if something fails.** Details are saved after every reply. If the AI is down, the customer gets a backup reply and the owner gets the original message.
+- **Owners can keep their number.** Their phone company can forward unanswered calls here. The app never rings them back, which would start a loop.
 - **Repeats are harmless.** Twilio can deliver the same event twice, so each one is handled once.
 - **Quiet nights.** Ordinary summaries wait until 7am. Emergencies don't.
 - **The demo is the real code.** It runs the same conversation logic, AI instructions and leads page as the app. Each visitor gets a private database that is deleted within a day, and daily limits cap the AI cost.
 
 ## Testing
 
-- `npm test` runs 120 automated tests with a pretend AI. They cover 29 edge cases, Twilio request signatures, sign-in security, and the demo's privacy and limits.
+- `npm test` runs 124 automated tests with a pretend AI. They cover 29 edge cases, Twilio request signatures, sign-in security, and the demo's privacy and limits.
 - `npm run check-ai` asks the real AI to handle 27 situations several times each, such as a gas smell described in Spanish or someone pushing for a price. It costs about a cent.
 
 ## Run it locally

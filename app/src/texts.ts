@@ -4,6 +4,10 @@ import type { Field, Lead } from "./types.ts";
 
 export const FIRST_TEXT = "Hey, sorry we missed your call. What's going on? Reply STOP to opt out.";
 
+/** For when the text comes from a different number than the one they called. */
+export const firstTextFrom = (business: string) =>
+  `Hi, this is ${business}. Sorry we missed your call. What's going on? Reply STOP to opt out.`;
+
 export const safetyText = (business: string) =>
   "For your safety, get out of the building now. Once you're outside, call 911, and your gas company if you smell gas. " +
   `Don't go back in until they say it's safe. ${business} is being alerted too.`;

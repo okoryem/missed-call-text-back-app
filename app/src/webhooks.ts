@@ -6,7 +6,7 @@ const canBeTexted = (phone: string) => /^\+1[2-9]\d{9}$/.test(phone);
 
 /**
  * Everything Twilio calls:
- *   /twilio/voice          a customer calls: ring the owner
+ *   /twilio/voice          a customer calls: ring the owner, or see missedAlready
  *   /twilio/voice/screen   the owner (or their voicemail) picks up: ask for 1
  *   /twilio/voice/accept   a key was pressed
  *   /twilio/voice/done     the attempt to reach the owner is over
@@ -25,10 +25,25 @@ export async function handleTwilio(request: Request, env: TwilioEnv, d: Deps): P
   const url = new URL(request.url);
   const get = (name: string) => form.get(name) ?? "";
   const from = get("From");
-  const { businessName, ownerPhone } = d.config;
+  const { businessName, ownerPhone, existingNumber } = d.config;
+
+  /**
+   * With the owner's existing number, their phone has already rung and their carrier forwarded the call here.
+   * Never ring them again: their carrier would forward that call back to us, in a loop.
+   */
+  const missedAlready = async () => {
+    if (from === ownerPhone || (from && from === get("ForwardedFrom"))) {
+      // Expected when the owner calls. Otherwise the carrier is hiding who called, and nobody can be texted.
+      console.error("A forwarded call arrived without the customer's number");
+    } else if (canBeTexted(from)) {
+      await handleMissedCall(d, { callSid: get("CallSid"), from });
+    }
+    return twiml`<Say>Sorry, ${businessName} missed your call. Goodbye.</Say>`;
+  };
 
   switch (url.pathname) {
     case "/twilio/voice": {
+      if (existingNumber) return missedAlready();
       // answerOnBridge keeps the customer hearing normal ringing until the owner presses 1.
       const screen = `${env.PUBLIC_URL}/twilio/voice/screen?call=${encodeURIComponent(get("CallSid"))}`;
       const done = `${env.PUBLIC_URL}/twilio/voice/done`;
@@ -46,6 +61,7 @@ export async function handleTwilio(request: Request, env: TwilioEnv, d: Deps): P
     }
     case "/twilio/voice/done":
     case "/twilio/voice/status": {
+      if (existingNumber) return missedAlready();
       const accepted = await d.db.prepare("SELECT 1 FROM accepted_calls WHERE call_sid = ?").bind(get("CallSid")).first();
       if (accepted) return twiml``;
       // Both of these arrive for most missed calls. The engine handles each call once.

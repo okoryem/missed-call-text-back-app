@@ -19,6 +19,9 @@
     "OWNER_PHONE": "+15555550100",
     "BUSINESS_TIMEZONE": "America/New_York",
     "TRADE": "plumber",
+    // "new-number": customers call the Twilio number, which rings the owner.
+    // "existing-number": customers call the owner's own number, and its carrier forwards unanswered calls to Twilio.
+    "CALL_SETUP": "new-number",
     // Set these two when Twilio is connected.
     "TWILIO_NUMBER": "+15555550199",
     "PUBLIC_URL": "https://example.com"

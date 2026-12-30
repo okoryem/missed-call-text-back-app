@@ -5,6 +5,8 @@ export interface Config {
   ownerPhone: string;
   timeZone: string;
   trade: Trade;
+  /** Customers call the owner's own number, and its carrier forwards the calls nobody answers to us. */
+  existingNumber: boolean;
 }
 
 export const SECOND = 1000;
@@ -23,11 +25,13 @@ const NIGHT_STARTS = 21;
 const NIGHT_ENDS = 7;
 
 export function loadConfig(env: {
-  BUSINESS_NAME: string; OWNER_PHONE: string; BUSINESS_TIMEZONE: string; TRADE: string;
+  BUSINESS_NAME: string; OWNER_PHONE: string; BUSINESS_TIMEZONE: string; TRADE: string; CALL_SETUP?: string;
 }): Config {
   const trade = trades[env.TRADE];
   if (!trade) throw new Error(`Unknown TRADE "${env.TRADE}"`);
-  return { businessName: env.BUSINESS_NAME, ownerPhone: env.OWNER_PHONE, timeZone: env.BUSINESS_TIMEZONE, trade };
+  const setup = env.CALL_SETUP ?? "new-number";
+  if (setup !== "new-number" && setup !== "existing-number") throw new Error(`Unknown CALL_SETUP "${setup}"`);
+  return { businessName: env.BUSINESS_NAME, ownerPhone: env.OWNER_PHONE, timeZone: env.BUSINESS_TIMEZONE, trade, existingNumber: setup === "existing-number" };
 }
 
 export function localTime(now: number, timeZone: string): { hour: number; month: number } {
